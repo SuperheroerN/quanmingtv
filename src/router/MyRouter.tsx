@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import { Spinner } from '@heroui/spinner'
 import SettingsPage from '@/pages/Settings'
 import NotFound from '@/pages/NotFound'
+import { SETTINGS_ENABLED } from '@/config/site.config'
 
 const Layout = lazy(() => import('@/components/layouts/Layout'))
 const SearchResult = lazy(() => import('@/pages/SearchResult'))
@@ -49,7 +50,7 @@ function AnimatedRoutes({ children }: { children: React.ReactNode }) {
             <Route path="search/:query" element={<SearchResult />} />
             <Route path="video/:sourceCode/:vodId/:episodeIndex" element={<Video />} />
             <Route path="detail/:sourceCode/:vodId" element={<Detail />} />
-            <Route path="settings" element={<SettingsPage />} />
+            <Route path="settings" element={SETTINGS_ENABLED ? <SettingsPage /> : <NotFound />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

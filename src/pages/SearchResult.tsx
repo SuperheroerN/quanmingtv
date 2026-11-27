@@ -9,6 +9,7 @@ import { useDocumentTitle } from '@/hooks'
 import { NoResultIcon } from '@/components/icons'
 import { EmptyState, PosterCard, PosterGrid, SectionHeader } from '@/components/ui-kit'
 import { toast } from 'sonner'
+import { displaySourceName } from '@/config/site.config'
 
 const PAGE_SIZE = PaginationConfig.singlePageSize
 
@@ -229,7 +230,7 @@ export default function SearchResult() {
                 title={item.vod_name}
                 cover={item.vod_pic}
                 badge={item.vod_remarks}
-                subtitle={item.source_name}
+                subtitle={item.source_name ? displaySourceName(item.source_name) : undefined}
                 onPress={() => navigate(`/detail/${item.source_code}/${item.vod_id}`, { state: { item } })}
               />
             ))}

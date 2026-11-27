@@ -5,7 +5,7 @@ import IconButton from '@/components/ui-kit/IconButton'
 import SearchBox from '@/components/ui-kit/SearchBox'
 import { useTimeBasedTheme } from '@/hooks/useTimeBasedTheme'
 import { cn } from '@/utils'
-import { SITE_NAME, SITE_SUBTITLE } from '@/config/site.config'
+import { SETTINGS_ENABLED, SITE_NAME, SITE_SUBTITLE } from '@/config/site.config'
 
 interface TopBarProps {
   className?: string
@@ -57,9 +57,11 @@ export default function TopBar({ className, showSearch = true }: TopBarProps) {
 
           <RecentHistory />
 
-          <IconButton label="设置" onClick={() => navigate('/settings')}>
-            <SettingIcon size={30} />
-          </IconButton>
+          {SETTINGS_ENABLED ? (
+            <IconButton label="设置" onClick={() => navigate('/settings')}>
+              <SettingIcon size={30} />
+            </IconButton>
+          ) : null}
         </div>
       </div>
     </header>

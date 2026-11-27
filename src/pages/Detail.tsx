@@ -7,6 +7,13 @@ import { useDocumentTitle } from '@/hooks'
 import { motion } from 'framer-motion'
 import { getPlaceholderImageUrl, getProxiedImageUrl, handleImageError } from '@/utils/imageProxy'
 import { cn, htmlToText } from '@/utils'
+import { displaySourceName } from '@/config/site.config'
+import {
+  DEFAULT_PARSER_ID,
+  getActiveParser,
+  PARSER_STORAGE_KEY,
+  PLAY_PARSERS,
+} from '@/config/parser.config'
 
 export default function Detail() {
   const { sourceCode, vodId } = useParams<{ sourceCode: string; vodId: string }>()
@@ -21,6 +28,13 @@ export default function Detail() {
   const [isReversed, setIsReversed] = useState(false)
   const [currentPageRange, setCurrentPageRange] = useState<string>('')
   const [episodesPerPage, setEpisodesPerPage] = useState(120)
+  const [parserId, setParserId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(PARSER_STORAGE_KEY) || DEFAULT_PARSER_ID
+    } catch {
+      return DEFAULT_PARSER_ID
+    }
+  })
 
   useEffect(() => {
     const calculateEpisodesPerPage = () => {
@@ -132,6 +146,17 @@ export default function Detail() {
     setCurrentPageRange(pageRanges[0].value)
   }, [pageRanges, isReversed])
 
+  const activeParser = getActiveParser(parserId)
+
+  const selectParser = (id: string) => {
+    setParserId(id)
+    try {
+      localStorage.setItem(PARSER_STORAGE_KEY, id)
+    } catch {
+      // 隐私模式下写不进去也不影响本次播放
+    }
+  }
+
   const handlePlayEpisode = (displayIndex: number) => {
     const actualIndex = isReversed
       ? (detail?.videoInfo?.episodes_names?.length || 0) - 1 - displayIndex
@@ -179,7 +204,7 @@ export default function Detail() {
         <div className="flex-1 space-y-3">
           <h1 className="text-2xl font-bold text-fg md:text-3xl">{title}</h1>
           {preview?.source_name ? (
-            <p className="text-sm text-muted-fg">来源：{preview.source_name}</p>
+            <p className="text-sm text-muted-fg">来源：{displaySourceName(preview.source_name)}</p>
           ) : null}
           {preview?.vod_remarks ? (
             <p className="text-sm text-muted-fg">{preview.vod_remarks}</p>
@@ -212,7 +237,7 @@ export default function Detail() {
   }
 
   const meta = [
-    sourceName && { label: '来源', value: sourceName },
+    sourceName && { label: '来源', value: displaySourceName(sourceName) },
     year && { label: '年份', value: year },
     type && { label: '类型', value: type },
     area && { label: '地区', value: area },
@@ -291,7 +316,7 @@ export default function Detail() {
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
-              onClick={() => navigate(`/video/${sourceCode}/${vodId}/0`)}
+              onClick={() => handlePlayEpisode(0)}
               className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_var(--brand)] transition hover:opacity-90"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -302,6 +327,33 @@ export default function Detail() {
             {detail.videoInfo?.episodes_names?.length ? (
               <span className="inline-flex items-center rounded-full border border-line px-4 py-2.5 text-sm text-fg-soft">
                 共 {detail.videoInfo.episodes_names.length} 集
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-fg">解析接口</span>
+            {PLAY_PARSERS.length === 0 ? (
+              <span className="text-xs text-muted-fg">未配置解析接口</span>
+            ) : null}
+            {PLAY_PARSERS.map(parser => (
+              <button
+                key={parser.id}
+                type="button"
+                onClick={() => selectParser(parser.id)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs transition',
+                  activeParser?.id === parser.id
+                    ? 'border-brand/60 bg-brand-soft text-brand'
+                    : 'border-line text-fg-soft hover:border-line-strong hover:text-fg',
+                )}
+              >
+                {parser.name}
+              </button>
+            ))}
+            {activeParser ? (
+              <span className="text-xs text-muted-fg">
+                播放页会用 {activeParser.name} 播放
               </span>
             ) : null}
           </div>

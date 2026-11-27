@@ -18,6 +18,14 @@ import { useDocumentTitle } from '@/hooks'
 import _ from 'lodash'
 import { toast } from 'sonner'
 import { getProxiedImageUrl } from '@/utils/imageProxy'
+import { cn } from '@/utils'
+import {
+  DEFAULT_PARSER_ID,
+  getActiveParser,
+  PARSER_STORAGE_KEY,
+  PLAY_PARSERS,
+} from '@/config/parser.config'
+import { displaySourceName } from '@/config/site.config'
 
 // 过滤可疑的广告内容
 function filterAdsFromM3U8(m3u8Content: string) {
@@ -119,6 +127,13 @@ export default function Video() {
   const [isReversed, setIsReversed] = useState(playback.defaultEpisodeOrder === 'desc')
   const [currentPageRange, setCurrentPageRange] = useState<string>('')
   const [episodesPerPage, setEpisodesPerPage] = useState(100)
+  const [parserId, setParserId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(PARSER_STORAGE_KEY) || DEFAULT_PARSER_ID
+    } catch {
+      return DEFAULT_PARSER_ID
+    }
+  })
 
   // 计算响应式的每页集数 (基于屏幕尺寸和列数)
   useEffect(() => {
@@ -148,7 +163,17 @@ export default function Video() {
 
   // 获取显示信息
   const getTitle = () => detail?.videoInfo?.title || '未知视频'
-  const sourceName = detail?.videoInfo?.source_name || '未知来源'
+  const sourceName = displaySourceName(detail?.videoInfo?.source_name)
+
+  const activeParser = getActiveParser(parserId)
+  const selectParser = (id: string) => {
+    setParserId(id)
+    try {
+      localStorage.setItem(PARSER_STORAGE_KEY, id)
+    } catch {
+      // 隐私模式下写不进去也不影响本次播放
+    }
+  }
 
   // 动态更新页面标题
   const pageTitle = useMemo(() => {
@@ -208,6 +233,16 @@ export default function Video() {
   }, [episodeIndex, selectedEpisode])
 
   useEffect(() => {
+    const usingParser = Boolean(activeParser?.url && detail?.episodes?.[selectedEpisode])
+    if (usingParser) {
+      // 用第三方解析：不在站内挂播放器，避免两套播放器抢同一个容器
+      if (playerRef.current && playerRef.current.destroy) {
+        playerRef.current.destroy(false)
+        playerRef.current = null
+      }
+      return
+    }
+
     if (!detail?.episodes || !detail.episodes[selectedEpisode] || !containerRef.current) return
 
     // 销毁旧的播放器实例
@@ -307,7 +342,7 @@ export default function Video() {
         title: detail.videoInfo.title || '未知视频',
         imageUrl: detail.videoInfo.cover || '',
         sourceCode: sourceCode || '',
-        sourceName: detail.videoInfo.source_name || '',
+        sourceName: displaySourceName(detail.videoInfo.source_name),
         vodId: vodId || '',
         episodeIndex: selectedEpisode,
         episodeName: detail.videoInfo.episodes_names?.[selectedEpisode],
@@ -340,7 +375,7 @@ export default function Video() {
           title: detail.videoInfo.title || '未知视频',
           imageUrl: detail.videoInfo.cover || '',
           sourceCode: sourceCode || '',
-          sourceName: detail.videoInfo.source_name || '',
+          sourceName: displaySourceName(detail.videoInfo.source_name),
           vodId: vodId || '',
           episodeIndex: selectedEpisode,
           episodeName: detail.videoInfo.episodes_names?.[selectedEpisode],
@@ -361,7 +396,7 @@ export default function Video() {
         playerRef.current = null
       }
     }
-  }, [selectedEpisode, detail, sourceCode, vodId, addViewingHistory, navigate, adFilteringEnabled])
+  }, [selectedEpisode, detail, sourceCode, vodId, addViewingHistory, navigate, adFilteringEnabled, activeParser?.url])
 
   // 处理集数切换
   const handleEpisodeChange = (displayIndex: number) => {
@@ -568,7 +603,43 @@ export default function Video() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-black shadow-[var(--shadow-card)]">
-        <div id="player" ref={containerRef} className="aspect-video w-full" />
+        {activeParser?.url && detail.episodes[selectedEpisode] ? (
+          <iframe
+            key={`${activeParser.id}-${selectedEpisode}`}
+            src={`${activeParser?.url}${encodeURIComponent(detail.episodes[selectedEpisode])}`}
+            title={`${activeParser?.name}播放器`}
+            className="aspect-video w-full"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <div id="player" ref={containerRef} className="aspect-video w-full" />
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-fg">解析接口</span>
+        {PLAY_PARSERS.length === 0 ? (
+          <span className="text-xs text-muted-fg">未配置解析接口</span>
+        ) : null}
+        {PLAY_PARSERS.map(parser => (
+          <button
+            key={parser.id}
+            type="button"
+            onClick={() => selectParser(parser.id)}
+            className={cn(
+              'rounded-full border px-3 py-1 text-xs transition',
+              activeParser?.id === parser.id
+                ? 'border-brand/60 bg-brand-soft text-brand'
+                : 'border-line text-fg-soft hover:border-line-strong hover:text-fg',
+            )}
+          >
+            {parser.name}
+          </button>
+        ))}
+        {activeParser ? (
+          <span className="text-xs text-muted-fg">正在用 {activeParser.name} 播放</span>
+        ) : null}
       </div>
 
       {detail.videoInfo?.episodes_names && detail.videoInfo.episodes_names.length > 0 ? (

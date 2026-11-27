@@ -8,6 +8,7 @@ import { useViewingHistoryStore } from '@/store/viewingHistoryStore'
 import { getPlaceholderImageUrl, getProxiedImageUrl, handleImageError } from '@/utils/imageProxy'
 import { CloseIcon, RecentIcon, TrashIcon } from '@/components/icons'
 import type { ViewingHistoryItem } from '@/types'
+import { displaySourceName } from '@/config/site.config'
 
 dayjs.extend(relativeTime)
 dayjs.locale('zh-cn')
@@ -105,7 +106,7 @@ export default function RecentHistory() {
                         {item.title}
                       </span>
                       <span className="mt-0.5 block truncate text-[11px] text-muted-fg">
-                        {formatEpisodeDisplay(item)} · {item.sourceName}
+                        {formatEpisodeDisplay(item)} · {displaySourceName(item.sourceName)}
                       </span>
                       <span className="mt-1 flex items-center gap-1.5">
                         <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">

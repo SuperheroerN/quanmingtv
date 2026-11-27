@@ -16,6 +16,7 @@ import {
 } from '@/components/ui-kit'
 import { NoItemIcon } from '@/components/icons'
 import { getProxiedImageUrl, handleImageError } from '@/utils/imageProxy'
+import { displaySourceName } from '@/config/site.config'
 
 // 主要分类（显示在胶囊导航）
 const MAIN_CATEGORIES = [
@@ -160,7 +161,7 @@ export default function App() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
                     <span className="mt-1 block truncate text-xs text-muted-fg">
-                      {item.episodeName || `第${item.episodeIndex + 1}集`} · {item.sourceName}
+                      {item.episodeName || `第${item.episodeIndex + 1}集`} · {displaySourceName(item.sourceName)}
                     </span>
                     <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-surface-3">
                       <span
